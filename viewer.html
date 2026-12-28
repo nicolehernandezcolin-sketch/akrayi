@@ -1,0 +1,11 @@
+<body style="margin:0;background:#222"><script type="module">
+import * as THREE from 'three'; import {loadCouture,Figure} from './src/couture.js'; import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
+const q=new URLSearchParams(location.search);const looks=(q.get('l')||'gown|slip|blouse,trousers|corset,skirt|coat|cape').split('|').map(x=>x.split(',').filter(Boolean));
+const r=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});r.setSize(innerWidth,innerHeight);document.body.append(r.domElement);r.toneMapping=THREE.ACESFilmicToneMapping;
+const s=new THREE.Scene();s.background=new THREE.Color('#8a7a6a');const p=new THREE.PMREMGenerator(r);s.environment=p.fromScene(new RoomEnvironment()).texture;s.environmentIntensity=.5;
+const d=new THREE.DirectionalLight('#fff',2.2);d.position.set(2,4,4);s.add(d);
+await loadCouture('./');const n=looks.length,sp=+q.get('sp')||1;const kind=q.get('b')||'person';
+looks.forEach((l,i)=>{const f=new Figure({body:kind,shadow:false});f.wear(l);f.position.x=(i-(n-1)/2)*sp;f.rotation.y=(+q.get('r')||0);f.animate(+q.get('t')||0,{walk:+q.get('w')||0,pose:q.get('p')||'idle'});if(q.get('s'))f.setShape(JSON.parse(q.get('s')));s.add(f)});
+const zy=+q.get('y')||.85,h=+q.get('h')||2;const c=new THREE.PerspectiveCamera(20,innerWidth/innerHeight,.1,50);c.position.set(+q.get('cx')||0,zy+.1,h/2/Math.tan(Math.PI/18)*1.05);c.lookAt(+q.get('cx')||0,zy,0);
+r.render(s,c);window.done=1;
+</script>
