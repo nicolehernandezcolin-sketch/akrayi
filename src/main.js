@@ -82,7 +82,7 @@ const keys = {};
 const setPanel = (html) => { panel.innerHTML = html; }; const say = (t) => { hint.textContent = t; };
 const sh = () => (innerWidth > 820 && innerHeight > 560 ? [.15, 0] : [0, .24]), none = [0, 0];
 const world = (o, x, y, z) => o.localToWorld(v3(x, y, z));
-const homeView = () => (stage.portrait ? { p: v3(-.4, 1.85, 8.6), l: v3(-.5, 2.35, -4) } : { p: v3(.35, 1.72, 8.3), l: v3(.12, 2.35, -3) });
+const homeView = () => (stage.portrait ? { p: v3(-.4, 1.85, 8.6), l: v3(-.5, 2.35, -4) } : { p: v3(.2, 1.75, 8.7), l: v3(-.1, 2.2, -3), fov: 60 });
 function views(n) {
   const h = lobby.hot; lobby.group.updateMatrixWorld(true);
   if (n === 'mirror') return { p: v3(-6.84 + (stage.portrait ? 8.6 : 4.55), 1.72, .1), l: v3(-6.84, stage.portrait ? 1.42 : 1.72, .1), fov: 46 };
