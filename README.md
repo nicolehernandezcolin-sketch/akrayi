@@ -24,7 +24,6 @@ A 3D hotel lobby that is also a shop. Built with Three.js and Vite, no framework
 - `src/textures.js`: wallpaper, rugs, woven borders (all drawn in code, thread by thread)
 - `src/couture.js`: fabrics, skin and hair colours, poses
 - `src/emblem.js`: the house emblem, used on the dress forms and photo strips
-- `src/music.js`: the buzuq, an original tune in maqam Kurd, written as plain notes
 - `src/world/`: the lobby, the closet and every prop
 - `src/style.css`: colours and type for the paper slips
 
