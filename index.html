@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta charset="utf-8"><script>if(location.protocol==="http:"&&/(^|\.)akrayi\.com$/.test(location.hostname))location.replace("https:"+location.href.slice(5))</script><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>akrayi</title>
 <meta name="description" content="Step into the akrayi hotel. Try the collection on your digital double, or in the mirror.">
 <meta name="theme-color" content="#1a0408">
@@ -11,13 +11,14 @@
 <body>
 <canvas id="hotel" aria-hidden="true"></canvas>
 <div id="labels"></div>
+<div id="picks"></div>
 <header id="bar" hidden>
   <a class="mark" href="#lobby" aria-label="akrayi, back to the lobby">akrayi</a>
   <nav aria-label="Hotel">
     <button id="b-dir" aria-haspopup="dialog">Directory</button>
     <a href="#closet" class="wide">Closet</a>
     <a href="#niche" id="b-bag">Mannequin <span id="count">0</span></a>
-    <button id="b-snd" aria-pressed="false">Sound off</button>
+    <button id="b-snd" aria-pressed="false" aria-label="Music and sound"><i></i><i></i><i></i><span>Sound off</span></button>
   </nav>
 </header>
 <main id="panel" aria-live="polite"></main>

@@ -5,13 +5,13 @@ import { rand } from '../textures.js';
 import { chandelier, blossom, stand } from './props.js';
 import { Figure } from '../couture.js';
 
-export const BAY = 3.1, W = 2.15;
+export const BAY = 2.45, W = 3.3;
 export function buildCloset(products) {
-  const M = mats(), g = new THREE.Group(), tick = [], r = rand(12), n = products.length, L = (n + 1.5) * BAY, H = 4.3, bays = [];
-  const zOf = (i) => -(i + .5) * BAY;
+  const M = mats(), g = new THREE.Group(), tick = [], r = rand(12), n = Math.ceil(products.length / 2), L = (n + 1) * BAY, H = 4.3, bays = [];
+  const slot = (k) => -(k + .5) * BAY, zOf = (i) => slot(i >> 1);
   // floor and carpet
-  const len = L + 6, mid = -L / 2 + 2.5, fl = mesh(new THREE.PlaneGeometry(W * 2 + 2, len), new THREE.MeshPhysicalMaterial({ map: M.wood.map, color: '#5a3830', roughness: .22, clearcoat: .7 }), [0, 0, mid], g, { r: [-Math.PI / 2, 0, 0] }); { const uv = fl.geometry.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * 6, uv.getY(i) * len / 3); }
-  const cp = mesh(new THREE.PlaneGeometry(1.7, len), M.runner, [0, .012, mid], g, { r: [-Math.PI / 2, 0, 0] }); { const uv = cp.geometry.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i), uv.getY(i) * len / 2.27); }
+  const len = L + 12, mid = -L / 2 + 5.5, fl = mesh(new THREE.PlaneGeometry(W * 2 + 2, len), new THREE.MeshPhysicalMaterial({ map: M.wood.map, color: '#5a3830', roughness: .22, clearcoat: .7 }), [0, 0, mid], g, { r: [-Math.PI / 2, 0, 0] }); { const uv = fl.geometry.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * 6, uv.getY(i) * len / 3); }
+  const cp = mesh(new THREE.PlaneGeometry(2.3, len), M.runner, [0, .012, mid], g, { r: [-Math.PI / 2, 0, 0] }); { const uv = cp.geometry.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i), uv.getY(i) * len / 3.07); }
   // barrel vault
   const vg = new THREE.CylinderGeometry(W, W, len, 40, 1, true, Math.PI / 2, Math.PI); vg.rotateX(Math.PI / 2); { const uv = vg.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * W * Math.PI, uv.getY(i) * len); } const vm = M.paper.clone(); vm.side = THREE.DoubleSide; mesh(vg, vm, [0, H - 1.05, mid], g, { cast: false }).scale.y = .8;
   const dark = M.velvet.clone(); dark.color.set('#1b0409'); dark.sheen = .45; const lights = [], hang = [], hangers = [], C = new THREE.Color(), boxes = [];
@@ -25,8 +25,8 @@ export function buildCloset(products) {
     for (const q of [-1, 1]) { mesh(lathe([[0, 0], [.13, 0], [.13, .1], [.085, .14], [.075, .3], [.085, 2.0], [.07, 2.9], [.12, 2.96], [.13, 3.1], [0, 3.1]], 22), M.wood, [q * BAY / 2, 0, .06], b); mesh(new THREE.TorusGeometry(.082, .012, 8, 26), M.gold, [q * BAY / 2, .3, .06], b, { r: [Math.PI / 2, 0, 0] }); mesh(new THREE.TorusGeometry(.076, .014, 8, 26), M.gold, [q * BAY / 2, 2.88, .06], b, { r: [Math.PI / 2, 0, 0] }); }
     if (hero) {
       b.add(curtain([[-w / 2, .12, -D + .12], [0, .12, -D + .06], [w / 2, .12, -D + .12]], 3.2, { folds: 12, depth: .05, mat: dark }));
-      mesh(cyl(.62, .66, .13, 56), M.marble, [0, .185, -.42], b); mesh(new THREE.TorusGeometry(.625, .012, 8, 70), M.gold, [0, .25, -.42], b, { r: [Math.PI / 2, 0, 0] });
-      const bust = ['corset', 'blouse', 'skirt', 'trousers'].includes(hero.id), fig = new Figure({ body: bust ? 'form' : 'ghost' }); if (bust) fig.add(stand()); fig.wear([hero.id]); fig.animate(0); fig.position.set(0, .25, -.42); b.add(fig); bays.push({ fig, group: b, side, z, product: hero });
+      mesh(cyl(.62, .66, .13, 56), M.marble, [0, .185, .3], b); mesh(new THREE.TorusGeometry(.625, .012, 8, 70), M.gold, [0, .25, .3], b, { r: [Math.PI / 2, 0, 0] });
+      const bust = ['corset', 'blouse', 'skirt', 'trousers'].includes(hero.id), fig = new Figure({ body: bust ? 'form' : 'ghost' }); if (bust) fig.add(stand()); fig.wear([hero.id]); fig.animate(0); fig.position.set(0, .25, .3); b.add(fig); bays.push({ fig, group: b, side, z, product: hero });
       for (let i = 0; i <= 26; i++) { const a = i / 26 * Math.PI; lights.push({ p: v3(Math.cos(a) * (w / 2 - .02), 2.0 + Math.sin(a) * (w / 2 - .02), .0).applyEuler(b.rotation).add(b.position).toArray() }); }
     } else {
       mesh(cyl(.016, .016, w, 10), M.gold, [0, 2.05, -.5], b, { r: [0, 0, Math.PI / 2] });
@@ -35,22 +35,22 @@ export function buildCloset(products) {
       mesh(new THREE.SphereGeometry(.035, 12, 8), M.flame, [0, 2.95, -.4], b, { cast: false });
     }
   };
-  products.forEach((p, i) => { const s = i % 2 ? 1 : -1; bay(s, zOf(i), p); bay(-s, zOf(i), null); });
+  products.forEach((p, i) => { const s = i % 2 ? 1 : -1; bay(s, zOf(i), p); }); for (const k of [-3, -2, -1, n]) for (const s of [-1, 1]) bay(s, slot(k), null);
   scatter(slab, new THREE.MeshStandardMaterial({ side: THREE.DoubleSide, roughness: .85 }), hang, g, { cast: false }); scatter(new THREE.TorusGeometry(.03, .004, 6, 14, 4), M.gold, hangers, g); scatter(ball(.013, 6), M.flame, lights, g);
   // ribs, fairy lights
-  for (let i = -1; i <= n; i++) { const p = []; for (let k = 0; k <= 24; k++) { const a = k / 24 * Math.PI; p.push([Math.cos(a) * (W - .02), H - 1.05 + Math.sin(a) * W * .8, -(i + 1) * BAY + 0]); } mesh(pipe(p, .055, 50, 8), M.gold, null, g, { cast: false }); }
+  for (let i = -4; i <= n; i++) { const p = []; for (let k = 0; k <= 24; k++) { const a = k / 24 * Math.PI; p.push([Math.cos(a) * (W - .02), H - 1.05 + Math.sin(a) * W * .8, -(i + 1) * BAY + 0]); } mesh(pipe(p, .055, 50, 8), M.gold, null, g, { cast: false }); }
   mesh(box(.1, .16, len), M.wood, [-W + .05, H - 1.0, mid], g); mesh(box(.1, .16, len), M.wood, [W - .05, H - 1.0, mid], g); mesh(box(.13, .02, len), M.gold, [-W + .06, H - 1.09, mid], g); mesh(box(.13, .02, len), M.gold, [W - .06, H - 1.09, mid], g);
-  { const q = []; for (let i = 0; i < 900; i++) { const a = r() * Math.PI, R = W * (.72 + r() * .24); q.push({ p: [Math.cos(a) * R, H - 1.05 + Math.sin(a) * R * .8, 4 - r() * (L + 4)], s: .6 + r() * .7 }); } const m = scatter(ball(.012, 6), M.flame, q, g); }
-  g.add(blossom(Array.from({ length: n + 1 }, (_, i) => ({ c: [0, H + .42, -i * BAY], r: [1.5, .28, .34], n: 120, drop: .55 })), 9));
-  for (const i of [1, 4, 7]) { const c = chandelier(.42); c.position.set(0, 3.55, -i * BAY - BAY / 2); g.add(c); tick.push((t) => { c.rotation.y = Math.sin(t * .2 + i) * .1; }); }
+  { const q = []; for (let i = 0; i < 900; i++) { const a = r() * Math.PI, R = W * (.72 + r() * .24); q.push({ p: [Math.cos(a) * R, H - 1.05 + Math.sin(a) * R * .8, 5 - r() * (L + 5)], s: .6 + r() * .7 }); } const m = scatter(ball(.012, 6), M.flame, q, g); }
+  g.add(blossom(Array.from({ length: n + 1 }, (_, i) => ({ c: [0, H + 1.2, -i * BAY], r: [2.2, .28, .34], n: 150, drop: .55 })), 9));
+  for (const i of [0, 2]) { const c = chandelier(.5); c.position.set(0, 4.3, -i * BAY - BAY / 2); g.add(c); tick.push((t) => { c.rotation.y = Math.sin(t * .2 + i) * .1; }); }
   // the end of the hall
-  const end = new THREE.Group(); end.position.set(0, 0, -L - .4); g.add(end); mesh(new THREE.PlaneGeometry(6, 6), M.paper, [0, 2.5, -.5], end); const c1 = curtain([[-1.6, 0, 0], [0, 0, -.15], [1.6, 0, 0]], 3.4, { folds: 16, depth: .08 }); end.add(c1); end.add(archFrame(3, 3.6, .1, .12, M.gold)); sprite(3.5, [0, 2, .3], end, '#ff9a50', .35);
-  mesh(new THREE.PlaneGeometry(6, 6), M.velvet, [0, 2.5, 5.2], g, { r: [0, Math.PI, 0] });
+  const end = new THREE.Group(); end.position.set(0, 0, -L - .4); g.add(end); mesh(new THREE.PlaneGeometry(9, 8), M.paper, [0, 3, -.5], end); const c1 = curtain([[-1.6, 0, 0], [0, 0, -.15], [1.6, 0, 0]], 3.4, { folds: 16, depth: .08 }); end.add(c1); end.add(archFrame(3, 3.6, .1, .12, M.gold)); sprite(3.5, [0, 2, .3], end, '#ff9a50', .35);
+  mesh(new THREE.PlaneGeometry(9, 8), M.velvet, [0, 3, 10.4], g, { r: [0, Math.PI, 0] });
 
   g.add(new THREE.HemisphereLight('#ffa679', '#3a0a10', .75));
   const key = new THREE.SpotLight('#ffe2c4', 40, 9, .62, .6, 1.5); key.castShadow = true; key.shadow.mapSize.set(1024, 1024); key.shadow.bias = -.0005; key.shadow.normalBias = .02; key.shadow.radius = 4; g.add(key, key.target);
-  const rim = new THREE.PointLight('#ff9a6c', 7, 4, 1.7), amb = new THREE.PointLight('#ffb070', 22, 9, 1.6), far = new THREE.PointLight('#ffa060', 26, 11, 1.6); g.add(rim, amb, far);
-  const place = (z, side) => { key.position.set(-side * .5, 3.35, z + .9); key.target.position.set(side * (W + .42), 1.05, z); rim.position.set(side * (W + .2), 2.75, z - .7); amb.position.set(0, 2.9, z + 1.2); far.position.set(0, 2.9, z - 6); };
+  const rim = new THREE.PointLight('#ff9a6c', 7, 4, 1.7), amb = new THREE.PointLight('#ffb070', 14, 9, 1.6); g.add(rim, amb); for (let k = 0; k < n; k++) { const q = new THREE.PointLight('#ffc794', 17, 6.5, 1.5); q.position.set(0, 2.7, slot(k) + .5); g.add(q); }
+  const place = (z, side) => { key.position.set(-side * .5, 3.35, z + .9); key.target.position.set(side * (W + .42), 1.05, z); rim.position.set(side * (W + .2), 2.75, z - .7); amb.position.set(0, 2.9, z + 1.2); };
   place(zOf(0), -1);
-  return { group: g, bays, tick, key, L, H, place, zOf };
+  return { group: g, slot, bays, tick, key, L, H, place, zOf };
 }

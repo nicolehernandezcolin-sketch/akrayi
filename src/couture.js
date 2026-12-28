@@ -1,4 +1,5 @@
 // Loads the draped garments and the body they were draped on, and turns them into posable figures.
+import { emblem } from './emblem.js';
 import * as THREE from 'three';
 import { brocade, hemBand, noiseNormal, tex } from './textures.js';
 
@@ -75,6 +76,16 @@ export function fabrics() {
   F.capeBand.color.set('#5a0816');
   return F;
 }
+// the dress form is printed with the house emblem, wrapped round the body in columns
+let printed; function formLinen() {
+  if (printed) return printed; const c = document.createElement('canvas'), n = 2; c.width = 512; c.height = 2048; const g = c.getContext('2d'); g.fillStyle = '#000'; g.fillRect(0, 0, 512, 2048);
+  for (const y of [40, 40 - 2048]) emblem(g, 128, y, 1780, '#fff', 2.6); for (const y of [1064, 1064 - 2048]) emblem(g, 384, y, 1780, '#fff', 2.6);
+  const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; printed = fabrics().linen.clone(); printed.color.set('#b49a72');
+  printed.onBeforeCompile = (s) => { s.uniforms.uMark = { value: t }; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vBind;').replace('#include <begin_vertex>', '#include <begin_vertex>\n vBind=position;');
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vBind; uniform sampler2D uMark;').replace('#include <map_fragment>', `#include <map_fragment>
+ { float a=atan(vBind.x,vBind.z)/6.2831853; vec2 q=vec2(a*4.+.25,(vBind.y-1.5)/.6); vec2 dx=dFdx(q), dy=dFdy(q); if(abs(dx.x)>1.)dx.x=0.; if(abs(dy.x)>1.)dy.x=0.; diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.075,.004,.012),textureGrad(uMark,q,dx,dy).r*.95); }`); };
+  printed.customProgramCacheKey = () => 'emblem-linen'; return printed;
+}
 export const CLOTH = { gown: 'velvetBand', slip: 'satin', corset: 'brocade', skirt: 'pleat', cape: 'capeBand', blouse: 'silkBand', coat: 'woolBand', trousers: 'midnight', shoes: 'shoe', form: 'linen' };
 
 export const SKIN = ['#f3d3bd', '#e2b592', '#cf9a72', '#b67c52', '#935a38', '#6f3f26', '#4c2a1a', '#d9b48c'];
@@ -108,7 +119,7 @@ export class Figure extends THREE.Group {
       if (body === 'occluder') this.bodyMesh.renderOrder = -1;
     }
     if (body === 'person') { this.hairMat = new THREE.MeshPhysicalMaterial({ color: HAIR[0], roughness: .5, sheen: .12, sheenColor: new THREE.Color('#8a5a48'), envMapIntensity: .5, side: THREE.DoubleSide }); this.setHair('bun'); this.addMesh('shoes', lib.geo.shoes, [fabrics().shoe, fabrics().gold]); }
-    if (body === 'form') this.addMesh('form', lib.geo.form, [fabrics().linen, fabrics().gold]);
+    if (body === 'form') this.addMesh('form', lib.geo.form, [formLinen(), fabrics().gold]);
     this.applyShape();
   }
   addMesh(name, geo, mat) {

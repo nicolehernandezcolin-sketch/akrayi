@@ -46,25 +46,27 @@ export function telephone() {
   const sq = (pts) => { const q = lathe(pts, 4); q.rotateY(Math.PI / 4); return q; };
   mesh(sq([[0, 0], [.205, 0], [.2, .018], [.18, .03], [.172, .04], [.135, .09], [.1, .135], [.082, .16], [0, .165]]), red, null, g); mesh(sq([[.205, .0], [.212, .009], [.2, .02]]), M.gold, null, g);
   for (const [x, z] of [[-.13, -.13], [.13, -.13], [-.13, .13], [.13, .13]]) mesh(ball(.02), M.gold, [x, .004, z], g);
-  // dial leans back toward the caller
-  const dial = new THREE.Group(); dial.position.set(0, .098, .098); dial.rotation.x = -.86; g.add(dial);
-  mesh(cyl(.092, .098, .014, 48), M.gold, [0, 0, 0], dial, { r: [Math.PI / 2, 0, 0] });
-  const face = document.createElement('canvas'); face.width = face.height = 512; const c = face.getContext('2d'); c.fillStyle = '#ecdcb8'; c.fillRect(0, 0, 512, 512); c.fillStyle = '#2a0610'; c.textAlign = 'center'; c.textBaseline = 'middle';
-  const L = ['', 'ABC', 'DEF', 'GHI', 'JKL', 'MNO', 'PRS', 'TUV', 'WXY', 'Z'], ang = (n) => (60 - (n - 1) * 30) * Math.PI / 180; // 1 sits top right, 0 bottom
-  for (let n = 1; n <= 10; n++) { const a = ang(n), x = 256 + Math.cos(a) * 176, y = 256 - Math.sin(a) * 176; c.font = '46px Gloock'; c.fillText(String(n % 10), x, y + 8); c.font = '600 17px "Instrument Sans Variable"'; c.fillStyle = '#8a1a22'; c.fillText(L[n - 1], x, y - 26); c.fillStyle = '#2a0610'; }
-  mesh(new THREE.CircleGeometry(.088, 48), new THREE.MeshStandardMaterial({ map: tex(face), roughness: .5 }), [0, 0, .0076], dial, { cast: false });
-  const wheel = new THREE.Group(); wheel.position.z = .0095; dial.add(wheel);
-  const sh = new THREE.Shape().absarc(0, 0, .087, 0, Math.PI * 2); for (let n = 1; n <= 10; n++) { const a = ang(n); sh.holes.push(new THREE.Path().absarc(Math.cos(a) * .061, Math.sin(a) * .061, .0125, 0, Math.PI * 2, true)); }
-  mesh(new THREE.ExtrudeGeometry(sh, { depth: .0035, bevelEnabled: true, bevelSize: .001, bevelThickness: .001, bevelSegments: 2, curveSegments: 40 }), M.gold, null, wheel);
-  mesh(new THREE.CircleGeometry(.034, 32), new THREE.MeshStandardMaterial({ map: text('akrayi', { size: 118, color: '#e9c987', w: 512, h: 512, bg: '#4b0a18' }) }), [0, 0, .0056], wheel, { cast: false }); mesh(new THREE.TorusGeometry(.034, .002, 8, 40), M.gold, [0, 0, .0056], wheel);
-  mesh(box(.005, .03, .006), M.gold, [Math.cos(-.9) * .083, Math.sin(-.9) * .083, .017], dial, { r: [0, 0, .7] });
+  // the dial sits on its own drum, facing the caller
+  const dial = new THREE.Group(); dial.position.set(0, .112, .128); dial.rotation.x = -.66; g.add(dial);
+  mesh(cyl(.094, .08, .09, 48), red, [0, 0, -.049], dial, { r: [Math.PI / 2, 0, 0] }); mesh(cyl(.097, .099, .014, 64), M.gold, null, dial, { r: [Math.PI / 2, 0, 0] });
+  const face = document.createElement('canvas'); face.width = face.height = 1024; const c = face.getContext('2d'); c.scale(2, 2); c.fillStyle = '#ecdcb8'; c.fillRect(0, 0, 512, 512); c.textAlign = 'center'; c.textBaseline = 'middle';
+  // like the real thing: 1 at the upper right, counting anticlockwise round to 0, with the finger stop in the gap
+  const L = ['', 'ABC', 'DEF', 'GHI', 'JKL', 'MNO', 'PRS', 'TUV', 'WXY', 'Z'], R = .0635, stop = 8 * Math.PI / 180, ang = (n) => (60 + (n - 1) * 30) * Math.PI / 180, travel = (n) => ang(n) - stop - .24;
+  for (let n = 1; n <= 10; n++) { const a = ang(n), q = R / .09 * 256, x = 256 + Math.cos(a) * q, y = 256 - Math.sin(a) * q; c.font = '40px Gloock'; c.fillStyle = '#2a0610'; c.fillText(String(n % 10), x, y + (L[n - 1] ? 8 : 1)); c.font = '700 14px "Instrument Sans Variable"'; c.fillStyle = '#8a1a22'; c.fillText(L[n - 1], x, y - 19); }
+  const ft = tex(face); ft.anisotropy = 8; mesh(new THREE.CircleGeometry(.09, 64), new THREE.MeshStandardMaterial({ map: ft, roughness: .5 }), [0, 0, .0078], dial, { cast: false });
+  const wheel = new THREE.Group(); wheel.position.z = .0112; dial.add(wheel);
+  const sh = new THREE.Shape().absarc(0, 0, .088, 0, Math.PI * 2); for (let n = 1; n <= 10; n++) { const a = ang(n); sh.holes.push(new THREE.Path().absarc(Math.cos(a) * R, Math.sin(a) * R, .0142, 0, Math.PI * 2, true)); }
+  mesh(new THREE.ExtrudeGeometry(sh, { depth: .003, bevelEnabled: true, bevelSize: .0008, bevelThickness: .0008, bevelSegments: 2, curveSegments: 48 }), M.gold, null, wheel, { cast: false });
+  mesh(new THREE.CircleGeometry(.036, 48), new THREE.MeshStandardMaterial({ map: text('akrayi', { font: 'Italiana', size: 168, color: '#f0d596', w: 512, h: 512, bg: '#4b0a18' }), roughness: .5 }), [0, 0, .0058], wheel, { cast: false }); mesh(new THREE.TorusGeometry(.036, .002, 8, 48), M.gold, [0, 0, .0058], wheel, { cast: false });
+  const finger = mesh(new THREE.TorusGeometry(.0148, .0016, 8, 32), new THREE.MeshBasicMaterial({ color: new THREE.Color(3.2, 1.2, .5) }), [0, 0, .006], wheel, { cast: false }); finger.visible = false;
+  mesh(pipe([[Math.cos(stop) * .1, Math.sin(stop) * .1, .004], [Math.cos(stop) * .097, Math.sin(stop) * .097, .02], [Math.cos(stop) * .075, Math.sin(stop) * .075, .021], [Math.cos(stop) * .056, Math.sin(stop) * .056, .0185]], .0028, 20, 8), M.gold, null, dial, { cast: false });
   // cradle and handset
   for (const s of [-1, 1]) mesh(pipe([[s * .05, .15, -.03], [s * .062, .2, -.03], [s * .085, .215, -.03], [s * .1, .245, -.03]], .009, 20, 8), M.gold, null, g);
   const hs = new THREE.Group(); hs.position.set(0, .232, -.03); g.add(hs);
   mesh(pipe([[-.125, .0, 0], [-.09, .035, 0], [0, .048, 0], [.09, .035, 0], [.125, 0, 0]], .0155, 40, 14), red, null, hs);
   for (const s of [-1, 1]) { const e = new THREE.Group(); e.position.set(s * .132, -.012, 0); e.rotation.z = s * .22; hs.add(e); mesh(lathe([[0, .03], [.018, .028], [.024, .01], [.04, -.012], [.041, -.026], [.03, -.03], [0, -.028]], 28), red, null, e); mesh(new THREE.TorusGeometry(.041, .0028, 8, 32), M.gold, [0, -.02, 0], e, { r: [Math.PI / 2, 0, 0] }); }
   const cord = []; for (let i = 0; i <= 220; i++) { const t = i / 220, a = i * .9; cord.push(v3(-.15 - Math.sin(t * Math.PI) * .13 + Math.cos(a) * .009, .02 + (1 - t) * .19 * (1 - Math.sin(t * Math.PI) * .7) + Math.sin(a) * .009, -.03 - t * .09)); } mesh(pipe(cord, .0028, 700, 5), M.black, null, g);
-  g.userData = { wheel, handset: hs, ang }; return g;
+  g.userData = { wheel, handset: hs, ang, travel, finger, R }; return g;
 }
 
 // ------------------------------------------------------------------ gold platter and the five bottles
@@ -107,7 +109,7 @@ export function photobooth() {
   mesh(box(.95, H, D), M.lacquer, [-.475, H / 2, 0], g); mesh(box(.06, H, D), M.lacquer, [.92, H / 2, 0], g); mesh(box(W, .06, D), M.lacquer, [0, H, 0], g); mesh(box(W, .1, D), M.wood, [0, .05, 0], g); mesh(box(.95, H, .05), M.lacquer, [.45, H / 2, -.47], g);
   const c = curtain([[.02, .75, .42], [.5, .75, .45], [.88, .75, .42]], 1.35, { folds: 7, depth: .035 }); c.castShadow = true; g.add(c); mesh(cyl(.012, .012, .9, 10), M.gold, [.45, 2.09, .43], g, { r: [0, 0, Math.PI / 2] });
   mesh(cyl(.17, .17, .05, 28), M.velvet, [.45, .52, .05], g); mesh(cyl(.03, .06, .44, 14), M.gold, [.45, .28, .05], g);
-  const sign = mesh(box(W, .36, .3), M.gold, [0, H + .2, .3], g); mesh(new THREE.PlaneGeometry(W - .08, .28), new THREE.MeshBasicMaterial({ map: text('akrayi photos', { size: 118, color: '#4a0713', bg: '#ffd9a0', w: 1024, h: 160 }), color: new THREE.Color(1.5, 1.4, 1.25) }), [0, 0, .152], sign, { cast: false });
+  const sign = mesh(box(W, .36, .3), M.gold, [0, H + .2, .3], g); mesh(new THREE.PlaneGeometry(W - .08, .28), new THREE.MeshBasicMaterial({ map: text('akrayi photos', { font: 'Italiana', size: 150, color: '#2a0208', bg: '#ffd9a0', w: 1024, h: 160 }), color: new THREE.Color(1.5, 1.4, 1.25) }), [0, 0, .152], sign, { cast: false });
   const bulbs = []; for (let i = 0; i <= 18; i++) for (const y of [H + .39, H + .01]) bulbs.push({ p: [-W / 2 + i / 18 * W, y, .46] }); scatter(ball(.016, 8), M.flame, bulbs, g);
   mesh(box(.42, .62, .02), M.gold, [-.48, 1.45, .505], g); const glass = mesh(new THREE.PlaneGeometry(.37, .57), new THREE.MeshPhysicalMaterial({ color: '#14060a', roughness: .1, clearcoat: 1 }), [-.48, 1.45, .517], g);
   mesh(box(.12, .3, .02), M.gold, [-.48, .85, .505], g); mesh(box(.085, .25, .03), M.black, [-.48, .85, .502], g); mesh(ball(.022), new THREE.MeshBasicMaterial({ color: new THREE.Color(3, .5, .3) }), [-.25, .95, .51], g);
@@ -143,7 +145,7 @@ export function stand() {
 }
 export function shoppingBag() {
   const M = mats(), g = new THREE.Group(), W = .62, H = .74, D = .26, c = document.createElement('canvas'); c.width = 992; c.height = 1184; const x = c.getContext('2d');
-  x.fillStyle = '#4b0815'; x.fillRect(0, 0, 992, 1184); x.strokeStyle = '#c8973f'; x.lineWidth = 5; x.strokeRect(46, 46, 900, 1092); x.lineWidth = 2; x.strokeRect(62, 62, 868, 1060); x.fillStyle = '#d9ab57'; x.textAlign = 'center'; x.font = '250px Gloock'; x.fillText('akrayi', 496, 660);
+  x.fillStyle = '#4b0815'; x.fillRect(0, 0, 992, 1184); x.strokeStyle = '#c8973f'; x.lineWidth = 5; x.strokeRect(46, 46, 900, 1092); x.lineWidth = 2; x.strokeRect(62, 62, 868, 1060); x.fillStyle = '#d9ab57'; x.textAlign = 'center'; x.font = '310px Italiana'; x.fillText('akrayi', 496, 660);
   x.save(); x.translate(496, 850); x.rotate(Math.PI / 4); for (const s of [70, 48, 22]) x.strokeRect(-s / 2, -s / 2, s, s); x.restore();
   const front = new THREE.MeshPhysicalMaterial({ map: tex(c), roughness: .55, clearcoat: .25, side: THREE.DoubleSide }), side = new THREE.MeshPhysicalMaterial({ color: '#43070f', roughness: .55, clearcoat: .25, side: THREE.DoubleSide });
   mesh(new THREE.PlaneGeometry(W, H), front, [0, H / 2, D / 2], g); mesh(new THREE.PlaneGeometry(W, H), front, [0, H / 2, -D / 2], g, { r: [0, Math.PI, 0] }); for (const s of [-1, 1]) mesh(new THREE.PlaneGeometry(D, H), side, [s * W / 2, H / 2, 0], g, { r: [0, s * Math.PI / 2, 0] }); mesh(new THREE.PlaneGeometry(W, D), side, [0, .003, 0], g, { r: [-Math.PI / 2, 0, 0] });
