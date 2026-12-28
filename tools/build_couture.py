@@ -278,6 +278,8 @@ def emit(name,parts,hide):
     e_,_=edges(F[0]); m0=np.zeros(len(P),bool); m0[np.unique(F[0])]=True
     for _ in range(3):
         a=N.copy(); np.add.at(a,e_[:,0],N[e_[:,1]]); np.add.at(a,e_[:,1],N[e_[:,0]]); a/=np.maximum(np.linalg.norm(a,axis=1,keepdims=True),1e-9); N[m0]=a[m0]
+    for g_,nu_,nv_ in(('skirt',288,70),('slip',168,100),('cape',216,96),('gown',168,110)):
+        if name==g_: N[:nu_*nv_]=iron(N[:nu_*nv_],nu_,10); N/=np.maximum(np.linalg.norm(N,axis=1,keepdims=True),1e-9)
     kk=24; d,i=TREEB.query(P,k=kk,workers=4); w=1/(d+.012)**2; w/=w.sum(1,keepdims=True)
     S=(SWB[i]*w[...,None]).sum(1)
     if K.any():   # skirts swing with the hips, only softly with each leg
@@ -480,7 +482,7 @@ if want('shoes'):  # a pointed velvet slipper, lofted over the foot
         P=np.vstack(P); F=grid(na,ns); kk=np.repeat(s,na); f=np.interp(kk,[0,.12,.45,.62,1],[.072,.055,.040,.040,.3])-P[:,1]; f=np.where(kk>.60,1,f); f=np.minimum(f,np.interp(kk,[0,.45,.56,.60,1],[1,1,.02,.05,1])-np.where((kk>.5)&(kk<.60),np.maximum(P[:,1]-.045,0),0)); P,F=clip(P,F,f); P=smooth(P,F,2); parts.append((P,F,flat(P),0)); 
     emit('shoes',parts,lambda:(y<.075)&(SWB[:,[13,16]].sum(1)>.5)&((BP[:,1]<.04)|(BP[:,2]>.085)))
 if want('form'):   # the atelier dress form
-    P,F,S=shell(tv&(P0[:,1]>.70),1); s_=armparam(P)[0]/AL; f=np.minimum(np.where(armw(S)>.3,.075-s_,1),np.minimum(P[:,1]-.76,1)); P,F,S=clip(P,F,f,S); P=smooth(P,F,2); parts=[(P,F,np.stack([P[:,0],P[:,1],np.full(len(P),9.)],1),0)]
+    P,F,S=shell(tv&(P0[:,1]>.70),1); s_=armparam(P)[0]/AL; f=np.minimum(np.where(armw(S)>.3,.075-s_,1),np.minimum(P[:,1]-.865,1)); P,F,S=clip(P,F,f,S); P=smooth(P,F,3); P=P-vnorm(P,F)*(.004+.016*sst(1.46,1.38,P[:,1])+.012*sst(1.0,.88,P[:,1]))[:,None]; parts=[(P,F,np.stack([P[:,0],P[:,1],np.full(len(P),9.)],1),0)]
     for l in loops(F):
         if len(l)<8: continue
         q=P[l]; c=q.mean(0); m=len(l); C=np.vstack([q]+[c+(q-c)*k for k in(.96,.6,.02)]); ff=grid(m,4); parts.append((C,np.vstack([ff,ff[:,::-1]]),flat(C),1))

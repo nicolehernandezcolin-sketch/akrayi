@@ -2,14 +2,19 @@
   "name": "akrayi",
   "version": "1.0.0",
   "description": "",
-  "main": "index.js",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "deploy": "bash tools/deploy.sh"
   },
   "keywords": [],
   "author": "",
   "license": "ISC",
   "dependencies": {
+    "@fontsource-variable/instrument-sans": "^6.0.0",
+    "@fontsource/gloock": "^6.0.0",
+    "@fontsource/marck-script": "^6.0.0",
     "@mediapipe/tasks-vision": "^1.5.0",
     "three": "^0.185.1"
   },

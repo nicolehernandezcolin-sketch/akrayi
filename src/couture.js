@@ -49,15 +49,15 @@ export function fabrics() {
   const M = (o) => new THREE.MeshPhysicalMaterial({ side: THREE.DoubleSide, ...o });
   F = {
     gold: M({ color: '#c9973e', metalness: 1, roughness: .28 }),
-    velvet: M({ color: '#4a0512', roughness: .82, sheen: 1, sheenColor: new THREE.Color('#e0485a'), sheenRoughness: .38, ...n('velvet', 14, .35) }),
+    velvet: M({ color: '#4a0512', roughness: .82, sheen: 1, sheenColor: new THREE.Color('#a8283a'), sheenRoughness: .38, ...n('velvet', 14, .35) }),
     satin: M({ color: '#8c0f1c', roughness: .3, metalness: .12, sheen: .5, sheenColor: new THREE.Color('#ff8a6a'), sheenRoughness: .3, ...n('plain', 22, .04) }),
     brocade: M({ map: bt(bro.map, true), metalnessMap: bt(bro.mr, false), roughnessMap: bt(bro.mr, false), bumpMap: bt(bro.bump, false), bumpScale: 1.2, metalness: 1, roughness: .9 }),
     wool: M({ color: '#33060f', roughness: .92, sheen: .7, sheenColor: new THREE.Color('#9a3442'), sheenRoughness: .6, ...n('twill', 9, .5) }),
     silk: M({ color: '#e8dac0', roughness: .46, sheen: .6, sheenColor: new THREE.Color('#fff2d8'), sheenRoughness: .4, ...n('plain', 22, .08) }),
     midnight: M({ color: '#13060b', roughness: .8, sheen: .6, sheenColor: new THREE.Color('#6d2a38'), sheenRoughness: .5, ...n('twill', 9, .45) }),
-    pleat: M({ color: '#6b0a18', roughness: .5, sheen: .5, sheenColor: new THREE.Color('#ff7a70'), sheenRoughness: .4, ...n('plain', 16, .12) }),
+    pleat: M({ color: '#6b0a18', roughness: .5, sheen: .5, sheenColor: new THREE.Color('#c2454a'), sheenRoughness: .4, ...n('plain', 16, .12) }),
     shoe: M({ color: '#3a0510', roughness: .7, sheen: 1, sheenColor: new THREE.Color('#c23a4c'), sheenRoughness: .4 }),
-    linen: M({ color: '#b79b74', roughness: .95, ...n('plain', 60, .6) }),
+    linen: M({ color: '#8f744f', roughness: .95, ...n('plain', 60, .6) }),
   };
   const banded = (m, h, rep) => {
     m = m.clone(); m.customProgramCacheKey = () => 'band' + h;
@@ -107,7 +107,7 @@ export class Figure extends THREE.Group {
       const g = lib.geo.body.clone(); g.clearGroups(); this.bodyMesh = this.addMesh('body', g, this.skin);
       if (body === 'occluder') this.bodyMesh.renderOrder = -1;
     }
-    if (body === 'person') { this.hairMat = new THREE.MeshPhysicalMaterial({ color: HAIR[0], roughness: .42, sheen: .5, sheenColor: new THREE.Color('#8a5a48'), anisotropy: .7, side: THREE.DoubleSide }); this.setHair('bun'); this.addMesh('shoes', lib.geo.shoes, [fabrics().shoe, fabrics().gold]); }
+    if (body === 'person') { this.hairMat = new THREE.MeshPhysicalMaterial({ color: HAIR[0], roughness: .5, sheen: .12, sheenColor: new THREE.Color('#8a5a48'), envMapIntensity: .5, side: THREE.DoubleSide }); this.setHair('bun'); this.addMesh('shoes', lib.geo.shoes, [fabrics().shoe, fabrics().gold]); }
     if (body === 'form') this.addMesh('form', lib.geo.form, [fabrics().linen, fabrics().gold]);
     this.applyShape();
   }

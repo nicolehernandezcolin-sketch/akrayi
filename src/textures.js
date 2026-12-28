@@ -80,7 +80,7 @@ function wallpaperLoom() {
 }
 export function wallpaper() {
   const L = wallpaperLoom(), px = 8;
-  const map = weave(L, ['#3c0713', '#5a0e1c', '#c39345', '#7a1424', '#26040c'], px, { grain: .05 });
+  const map = weave(L, ['#38060f', '#480a16', '#8f6630', '#570d1a', '#2b040d'], px, { grain: .05 });
   const mr = weave(L, ['#00e600', '#00ff00', '#0060ff', '#00f400', '#00ff00'], px, { grain: 0, pile: false });
   const bump = weave(L, ['#505050', '#b0b0b0', '#707070', '#c8c8c8', '#303030'], px, { grain: .25 });
   return { map, mr, bump, loom: L };
@@ -179,7 +179,7 @@ export function marble(base, vein, seed, size = 512) {
 }
 export function checker() { // 4 x 4 slabs so the veining never obviously repeats
   const S = 1024, n = 4, q = S / n, c = document.createElement('canvas'); c.width = c.height = S; const g = c.getContext('2d');
-  const a = [1, 2, 3].map((s) => marble('#17060a', '#8a3b3b', s)), b = [4, 5, 6].map((s) => marble('#d9c6a4', '#7c4a35', s)), r = rand(9);
+  const a = [1, 2, 3].map((s) => marble('#1c050a', '#74303a', s)), b = [4, 5, 6].map((s) => marble('#a8916f', '#5a3024', s)), r = rand(9);
   for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
     const src = ((x + y) & 1 ? a : b)[(x * 2 + y) % 3]; g.save(); g.translate(x * q + q / 2, y * q + q / 2); g.rotate(Math.floor(r() * 4) * Math.PI / 2); g.drawImage(src, r() * 200, r() * 200, 300, 300, -q / 2, -q / 2, q, q); g.restore();
     g.strokeStyle = 'rgba(8,2,4,.75)'; g.lineWidth = 2; g.strokeRect(x * q, y * q, q, q);
