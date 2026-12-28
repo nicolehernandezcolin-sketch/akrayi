@@ -485,7 +485,7 @@ if want('form'):   # the atelier dress form
     P,F,S=shell(tv&(P0[:,1]>.70),1); s_=armparam(P)[0]/AL; f=np.minimum(np.where(armw(S)>.3,.075-s_,1),np.minimum(P[:,1]-.865,1)); P,F,S=clip(P,F,f,S); P=smooth(P,F,3); P=P-vnorm(P,F)*(.004+.016*sst(1.46,1.38,P[:,1])+.012*sst(1.0,.88,P[:,1]))[:,None]; parts=[(P,F,np.stack([P[:,0],P[:,1],np.full(len(P),9.)],1),0)]
     for l in loops(F):
         if len(l)<8: continue
-        q=P[l]; c=q.mean(0); m=len(l); C=np.vstack([q]+[c+(q-c)*k for k in(.96,.6,.02)]); ff=grid(m,4); parts.append((C,np.vstack([ff,ff[:,::-1]]),flat(C),1))
+        q=P[l]; c=q.mean(0); m=len(l); C=np.vstack([q]+[c+(q-c)*k for k in(.96,.6,.02)]); ff=grid(m,4); t_=C[ff]; nn=np.cross(t_[:,1]-t_[:,0],t_[:,2]-t_[:,0]).sum(0); ff=ff if nn@(c-np.array([0,1.2,0]))>0 else ff[:,::-1]; parts.append((C,ff,flat(C),1))
     emit('form',parts,lambda:np.zeros(13380,bool))
 
 # ------------------------------------------------------------------ write
