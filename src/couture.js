@@ -5,7 +5,7 @@ import { brocade, hemBand, noiseNormal, tex } from './textures.js';
 
 let lib = null;
 export async function loadCouture(base, onProgress) {
-  const [json, res] = await Promise.all([fetch(base + 'models/couture.json').then((r) => r.json()), fetch(base + 'models/couture.bin')]);
+  const [json, res] = await Promise.all([fetch(base + 'models/couture.json?v=f2b3f5a3').then((r) => r.json()), fetch(base + 'models/couture.bin?v=f2b3f5a3')]);
   const total = json.bytes || 1; let got = 0; const chunks = [];
   if (res.body?.getReader) { const rd = res.body.getReader(); for (;;) { const { done, value } = await rd.read(); if (done) break; chunks.push(value); got += value.length; onProgress?.(Math.min(1, got / total)); } }
   let blob = chunks.length ? new Blob(chunks) : await res.blob();
@@ -91,13 +91,21 @@ export const CLOTH = { gown: 'velvetBand', slip: 'satin', corset: 'brocade', ski
 export const SKIN = ['#f3d3bd', '#e2b592', '#cf9a72', '#b67c52', '#935a38', '#6f3f26', '#4c2a1a', '#d9b48c'];
 export const HAIR = ['#0d0706', '#2a140c', '#54291a', '#7d1f18', '#a8763d', '#cfc4b4'];
 
+// eyes, lashes and brows share one mesh; the hem channel says which is which
+function faceMaterial(fig) {
+  const m = new THREE.MeshPhysicalMaterial({ roughness: .35, side: THREE.DoubleSide }); fig.brow = { value: new THREE.Color('#1a0c08') };
+  m.onBeforeCompile = (s) => { s.uniforms.uBrow = fig.brow; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float hem; varying float vF;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvF=hem;');
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vF; uniform vec3 uBrow;').replace('#include <map_fragment>', `#include <map_fragment>
+ if(vF<4.){ vec3 iris=mix(vec3(.16,.07,.03),vec3(.05,.02,.012),smoothstep(.36,.5,vF)); diffuseColor.rgb=mix(mix(vec3(.004),iris,smoothstep(.2,.26,vF)),vec3(.62,.55,.5),smoothstep(.48,.55,vF)); } else if(vF<5.5) diffuseColor.rgb=vec3(.012,.006,.005); else diffuseColor.rgb=uBrow;`).replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n roughnessFactor=vF<4.?.12:.85;'); };
+  m.customProgramCacheKey = () => 'face'; return m;
+}
 function skinMaterial() {
   const m = new THREE.MeshPhysicalMaterial({ color: SKIN[2], roughness: .5, sheen: .35, sheenColor: new THREE.Color('#ff9c7a'), sheenRoughness: .5 });
   m.userData.suit = { value: new THREE.Color('#1a0509') };
   m.onBeforeCompile = (s) => {
     s.uniforms.uSuit = m.userData.suit;
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float hem; varying float vSuit;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvSuit=hem;');
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 uSuit; varying float vSuit;').replace('#include <map_fragment>', '#include <map_fragment>\n diffuseColor.rgb=mix(diffuseColor.rgb,uSuit,smoothstep(.4,.6,vSuit));');
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 uSuit; varying float vSuit;').replace('#include <map_fragment>', '#include <map_fragment>\n diffuseColor.rgb=mix(diffuseColor.rgb,uSuit,smoothstep(.4,.6,vSuit)); diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(.72,.2,.22)+vec3(.05,.0,.006),smoothstep(.15,.6,-vSuit));');
   }; return m;
 }
 
@@ -118,7 +126,7 @@ export class Figure extends THREE.Group {
       const g = lib.geo.body.clone(); g.clearGroups(); this.bodyMesh = this.addMesh('body', g, this.skin);
       if (body === 'occluder') this.bodyMesh.renderOrder = -1;
     }
-    if (body === 'person') { this.hairMat = new THREE.MeshPhysicalMaterial({ color: HAIR[0], roughness: .5, sheen: .12, sheenColor: new THREE.Color('#8a5a48'), envMapIntensity: .5, side: THREE.DoubleSide }); this.setHair('bun'); this.addMesh('shoes', lib.geo.shoes, [fabrics().shoe, fabrics().gold]); }
+    if (body === 'person') { this.addMesh('face', lib.geo.face, faceMaterial(this)); this.hairMat = new THREE.MeshPhysicalMaterial({ color: HAIR[0], roughness: .5, sheen: .12, sheenColor: new THREE.Color('#8a5a48'), envMapIntensity: .5, side: THREE.DoubleSide }); this.setHair('long'); this.addMesh('shoes', lib.geo.shoes, [fabrics().shoe, fabrics().gold]); }
     if (body === 'form') this.addMesh('form', lib.geo.form, [formLinen(), fabrics().gold]);
     this.applyShape();
   }
@@ -127,8 +135,8 @@ export class Figure extends THREE.Group {
     m.frustumCulled = false; m.castShadow = this.shadow; m.receiveShadow = this.shadow; this.rig.add(m); this.meshes[name] = m; m.morphTargetInfluences = lib.morphs.map((k) => this.shape[k]); return m;
   }
   drop(name) { const m = this.meshes[name]; if (m) { this.rig.remove(m); delete this.meshes[name]; } }
-  setHair(style) { this.drop('bun'); this.drop('crop'); this.hair = style; if (style !== 'none') this.addMesh(style, lib.geo[style], [this.hairMat, fabrics().gold]); }
-  setLook({ skin, hair, hairStyle }) { if (skin) this.skin.color.set(skin); if (hair) this.hairMat.color.set(hair); if (hairStyle) this.setHair(hairStyle); }
+  setHair(style) { this.drop('bun'); this.drop('crop'); this.drop('long'); this.hair = style; if (style !== 'none') this.addMesh(style, lib.geo[style], [this.hairMat, fabrics().gold]); }
+  setLook({ skin, hair, hairStyle }) { if (skin) this.skin.color.set(skin); if (hair) { this.hairMat.color.set(hair); this.brow.value.set(hair).multiplyScalar(.6); } if (hairStyle) this.setHair(hairStyle); }
   wear(names) {
     for (const n of this.worn) if (!names.includes(n)) this.drop(n);
     for (const n of names) if (!this.meshes[n]) { const f = fabrics(); this.addMesh(n, lib.geo[n], [f[CLOTH[n]], f.gold]); this.meshes[n].userData.garment = n; }
@@ -152,12 +160,12 @@ export class Figure extends THREE.Group {
   /** simple living poses. t seconds, walk 0..1 */
   animate(t, { walk = 0, turn = 0, pose = 'idle' } = {}) {
     const B = this.B, s = Math.sin, br = s(t * 1.5) * .5 + .5; this.bones.forEach((b) => b.rotation.set(0, 0, 0));
-    B.hips.position.copy(this.hipRest); const long = this.worn.some((n) => ['gown', 'slip', 'skirt', 'coat', 'cape'].includes(n)), P = t * 5.2, a = walk * (long ? .5 : .9);
+    B.hips.position.copy(this.hipRest); const long = this.worn.some((n) => ['gown', 'slip', 'skirt', 'coat', 'cape'].includes(n)), P = t * 5.2, a = walk * (long ? .34 : .9);
     const sway = s(t * .6) * (1 - a);
     B.hips.position.x += sway * .014; B.hips.position.y += a * (-.012 + .014 * Math.cos(P * 2)); B.hips.rotation.z = sway * .022 + a * s(P) * .035; B.hips.rotation.y = a * s(P) * .10 + turn;
     B.spine.rotation.z = -sway * .03 - a * s(P) * .03; B.chest.rotation.set(-.015 * br, -a * s(P) * .14, -sway * .01); B.neck.rotation.set(.02, a * s(P) * .05, 0); B.head.rotation.set(.01 + .02 * s(t * .5), .12 * s(t * .31) * (1 - a), .02 * s(t * .43));
-    B.armL.rotation.set(-a * s(P) * .30, 0, -.19 - .012 * br); B.armR.rotation.set(a * s(P) * .30, 0, .19 + .012 * br);
-    B.foreL.rotation.set(-.12 - a * .16 * Math.max(0, s(P)), 0, .04); B.foreR.rotation.set(-.12 - a * .16 * Math.max(0, -s(P)), 0, -.04);
+    B.armL.rotation.set(-a * s(P) * .30, 0, -.2 - .008 * br); B.armR.rotation.set(a * s(P) * .30, 0, .2 + .008 * br); // arms down, relaxed
+    B.foreL.rotation.set(-.02 - a * .22 * Math.max(0, s(P)), 0, .02); B.foreR.rotation.set(-.02 - a * .22 * Math.max(0, -s(P)), 0, -.02);
     B.thighL.rotation.set(a * s(P) * .36, 0, -sway * .02 + .02); B.thighR.rotation.set(-a * s(P) * .36, 0, -sway * .02 - .02);
     B.shinL.rotation.x = a * Math.max(0, Math.cos(P)) * .62 * 1; B.shinR.rotation.x = a * Math.max(0, -Math.cos(P)) * .62;
     B.footL.rotation.x = -B.thighL.rotation.x * .4 - B.shinL.rotation.x * .45; B.footR.rotation.x = -B.thighR.rotation.x * .4 - B.shinR.rotation.x * .45;

@@ -12,7 +12,7 @@ A 3D hotel lobby that is also a shop. Built with Three.js and Vite, no framework
 | `#closet` or `#closet/gown` | The whole Royal Closet, or one piece up close |
 | `#mirror` | Digital double, camera scan, live reflection |
 | `#walk` | Walk the lobby as your double |
-| `#niche` | The mannequin, which is the checkout |
+| `#niche` | The bag, dressed on forms, which is the checkout |
 | `#phone` | Rotary dial, customer service |
 | `#perfume` | Gold platter, five hints about what comes next |
 | `#cards` | Trade cards collected from orders |

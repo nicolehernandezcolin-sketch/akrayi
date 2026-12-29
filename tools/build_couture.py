@@ -31,10 +31,14 @@ eth=lambda s:(target(f'african-{s}-young')+target(f'asian-{s}-young')+target(f'c
 eyes=target('eye-left-closure')+target('eye-right-closure')
 fem=eth('female')+target('universal-female-young-averagemuscle-averageweight')+.23*target('female-young-averagemuscle-averageweight-maxheight')+.6*target('female-young-averagemuscle-averageweight-idealproportions')
 fem=fem+.35*target('universal-female-young-averagemuscle-minweight')
-mal=eth('male')+target('universal-male-young-averagemuscle-averageweight')+.26*target('male-young-averagemuscle-averageweight-maxheight')
-MORPHS=['masc','full','slim','shoulder','hips']
-B=V+eyes+fem
-states=[B, V+eyes+mal, B+1.0*target('universal-female-young-averagemuscle-maxweight'),
+CUP='female-young-averagemuscle-averageweight-maxcup-'
+cup=.5*target(CUP+'averagefirmness')+.5*target(CUP+'maxfirmness')
+# a woman's figure: bust, waist, hips, softer shoulders, slimmer arms and neck
+fem=fem+.48*cup+.38*target('measure-waist-circ-decr')+.22*target('buttocks-volume-incr')+.45*target('measure-shoulder-dist-decr')+.4*target('measure-upperarm-circ-decr')+.35*target('measure-neck-circ-decr')
+fem=fem+.4*target('head-oval')+.35*target('mouth-lowerlip-volume-incr')+.35*target('mouth-upperlip-volume-incr')
+MORPHS=['bust','full','slim','shoulder','hips']
+B=V+.12*eyes+fem   # eyes open, lids a touch relaxed
+states=[B, B+.38*cup, B+1.0*target('universal-female-young-averagemuscle-maxweight'),
         B+.65*target('universal-female-young-averagemuscle-minweight'),
         B+target('measure-shoulder-dist-incr'), B+target('hip-scale-horiz-incr')]
 
@@ -50,8 +54,11 @@ def rot(axis,a):
     return np.eye(3)+np.sin(a)*K+(1-np.cos(a))*K@K
 J0=joints(B);T0=tails(B); local={}
 for s,sg in(('L',1),('R',-1)):
-    d=J0[f'wrist.{s}']-J0[f'upperarm01.{s}']; cura=np.arctan2(abs(d[0]),-d[1]); want=np.radians(27)
+    d=J0[f'wrist.{s}']-J0[f'upperarm01.{s}']; cura=np.arctan2(abs(d[0]),-d[1]); want=np.radians(24)
     local[f'upperarm01.{s}']=rot(np.array([0,0,1.]),-sg*(cura-want))
+    # let the forearm hang: only a slight bend at the elbow, a little in toward the hip
+    u=local[f'upperarm01.{s}']; f0=u@(J0[f'wrist.{s}']-J0[f'lowerarm01.{s}']); f0/=np.linalg.norm(f0); f1=np.array([sg*np.sin(np.radians(15)),-1,np.tan(np.radians(9))]); f1/=np.linalg.norm(f1)
+    ax_=np.cross(f0,f1); R_=rot(ax_,np.arcsin(min(1,np.linalg.norm(ax_)))); local[f'lowerarm01.{s}']=u.T@R_@u
     for f in range(2,6):
         for k in(1,2,3):
             b=f'finger{f}-{k}.{s}'
@@ -88,6 +95,17 @@ for P in states:
     p,j=prepose(P); y0=p[bodyIdx,1].min(); off=np.array([0,-y0,0])
     PS.append((p+off)*.1); inv={v:k for k,v in KEEP.items()}
     JS.append(np.array([(j[inv[b]]+off)*.1 for b in SB]))
+def calm(P):
+    # a mannequin's chest: one smooth form, no detail
+    q=np.array(G['body']); e=np.unique(np.sort(np.stack([q,np.roll(q,-1,1)],-1).reshape(-1,2),1),axis=0); P=P.copy()
+    for sg in(1,-1):
+        c=np.nonzero((P[:13380,0]*sg>.03)&(P[:13380,0]*sg<.17)&(P[:13380,1]>1.12)&(P[:13380,1]<1.36))[0]; tip=P[c[P[c,2].argmax()]].copy(); k=np.clip(1.6-np.linalg.norm(P[:13380]-tip,axis=1)/.034,0,1)[:,None]
+        for _ in range(14):
+            a=np.zeros((13380,3)); n=np.zeros(13380)
+            for i,j in((0,1),(1,0)): np.add.at(a,e[:,i],P[e[:,j]]); np.add.at(n,e[:,i],1)
+            P[:13380]+=k*.6*(a/np.maximum(n,1)[:,None]-P[:13380])
+    return P
+PS=[calm(p) for p in PS]
 P0=PS[0]; J=dict(zip(SB,JS[0])); H=P0[bodyIdx,1].max()
 print('height',H,{k:v.round(3).tolist() for k,v in J.items()})
 
@@ -288,8 +306,10 @@ def emit(name,parts,hide):
         up=np.clip((y-J['hips'][1]+.12)/.12,0,1)[:,None]; q=q*(1-up)+S*up; 
         if K.max()>1: q=S
         S=np.where(m[:,None],q,S)
+    if name=='long':   # it follows the head at the top and the back lower down
+        h=sst(J['neck'][1]-.02,J['neck'][1]+.10,P[:,1]); S[:]=0; S[:,4]=h; S[:,2]=1-h
     if name=='cape':
-        a=S[:,[5,6,7]].sum(1)+S[:,[8,9,10]].sum(1); l=S[:,[5,6,7]].sum(1); r=S[:,[8,9,10]].sum(1); S[:,5:11]=0; S[:,5]=l*.55;S[:,8]=r*.55;S[:,2]+=a*.45
+        a=S[:,[5,6,7]].sum(1)+S[:,[8,9,10]].sum(1); l=S[:,[5,6,7]].sum(1); r=S[:,[8,9,10]].sum(1); S[:,5:11]=0; S[:,2]+=a
         leg=S[:,11:17].sum(1); S[:,11:17]=0; S[:,0]+=leg
     S/=S.sum(1,keepdims=True); o=np.argsort(-S,1)[:,:4]; sw=np.take_along_axis(S,o,1); sw/=sw.sum(1,keepdims=True)
     D=[]
@@ -310,6 +330,7 @@ sh=J['armL'][1]; NK=J['neck'][1]; HP=J['hips'][1]
 bust=BP[(abs(BP[:,0])<.12)&(core)&(y>1.1)&(y<1.4)]; BY=bust[bust[:,2].argmax()][1]; print('bust y',BY,'shoulder',sh,'neck',NK,'hips',HP)
 WY=HP+.16                               # natural waist
 front=lambda T:np.exp(-(T/.55)**2)
+under=lambda top,d=.016:y<top(np.arctan2(BP[:,0],BP[:,2]-cz(y)))-d   # skin that sits below a neckline
 ONLY=sys.argv[3].split(',') if len(sys.argv)>3 else None
 def want(n): return ONLY is None or n in ONLY
 
@@ -319,7 +340,7 @@ if want('gown'):   # Şev. velvet column that opens into a train
     P,F,U=tube(top,hem,lambda Y,T:.007*np.ones_like(Y),lambda k,T:.20*sst(.5,1,k)*(1+.5*sst(1.6,3,abs(T))),nu=168,nv=110)
     back=sst(1.5,3,np.abs(U[:,0]*2*np.pi)); k=np.clip((.25-P[:,1])/.6,0,1); P[:,2]-=back*k*.75; R=P.copy(); P[:,1]=np.maximum(P[:,1],.02)
     pin=np.nonzero(U[:,1]<.02)[0]; X=smooth(iron(drape(P,F,R,pin,steps=300,bend=.35,thick=.007),168),F,2)
-    emit('gown',[(X,F,U*[.95,1,1],0,1)],lambda:(arm<.6)&(y>.05)&(y<BY+.025))
+    emit('gown',[(X,F,U*[.95,1,1],0,1)],lambda:(arm<.6)&(y>.05)&under(top))
 if want('slip'):   # Agir. bias satin, cowl, fine straps
     top=lambda T:BY+.085-.03*np.exp(-(T/.3)**2)-.13*sst(1.3,2.7,abs(T))
     hem=lambda T:.36+.0*T
@@ -333,7 +354,7 @@ if want('slip'):   # Agir. bias satin, cowl, fine straps
         for _ in range(6):
             d,i=TREE.query(c); g=((c-COLP[i])*COLN[i]).sum(1); c=c+(.0045-g)[:,None]*COLN[i]*(np.linspace(0,1,40)>.03)[:,None]*(np.linspace(0,1,40)<.97)[:,None]; c[1:-1]=c[1:-1]*.5+.25*(c[2:]+c[:-2])
         cords.append(tubeline(c,.0028))
-    emit('slip',[(X,F,U*[.95,1,1],0,1)]+[(p,f,flat(p),1) for p,f in cords],lambda:(arm<.6)&(y>.42)&(y<BY+.025))
+    emit('slip',[(X,F,U*[.95,1,1],0,1)]+[(p,f,flat(p),1) for p,f in cords],lambda:(arm<.6)&(y>.345)&under(lambda T:np.interp(T,tt,toprow[:,1],period=2*np.pi),.014))
 if want('corset'): # Zêr. gold brocade
     top=lambda T:BY+.062-.05*np.exp(-(T/.14)**2)+.018*np.exp(-((abs(T)-.5)/.25)**2)-.09*sst(1.4,2.6,abs(T))
     hem=lambda T:WY-.075-.07*np.exp(-(T/.35)**2)-.03*np.exp(-((abs(T)-np.pi)/.4)**2)
@@ -344,7 +365,7 @@ if want('corset'): # Zêr. gold brocade
     for a in(-2.3,-1.55,-.95,-.42,.42,.95,1.55,2.3):
         c=np.argmin(abs(th_-a)); q=R[:,c]+n[:,c]*.0015; bon.append(tubeline(q,.0022))
     for r in(0,nv-1): q=np.vstack([R[r],R[r][:1]]); bon.append(tubeline(q,.003))
-    emit('corset',[(X,F,U*[.85,1,1],0)]+[(p,f,flat(p),1) for p,f in bon],lambda:(arm<.6)&(y>WY-.03)&(y<BY+.02))
+    emit('corset',[(X,F,U*[.85,1,1],0)]+[(p,f,flat(p),1) for p,f in bon],lambda:(arm<.6)&(y>WY-.03)&under(top))
 if want('skirt'):  # Gulan. knife pleats that open as she walks
     n=288; hem=lambda T:.13+0*T
     P,F,U=tube(lambda T:WY+.02+0*T,hem,lambda Y,T:.006+0*Y,lambda k,T:.20*k**1.1+0*T,nu=n,nv=70)
@@ -368,7 +389,7 @@ if want('cape'):   # Tîrêj. one circle of cloth from the collar
     for s in(6,nu-7): p,f=button(X[nu*2+s]+[0,-.004,.004],np.array([0,.25,1.]),.017); parts.append((p,f,flat(p),1))
     a,b=X[nu*2+6],X[nu*2+nu-7]; 
     for dr in(.03,.055): q=np.array([a*(1-u)+b*u+[0,-dr*4*u*(1-u)-.004,.012] for u in np.linspace(0,1,24)]); p,f=tubeline(q,.0022); parts.append((p,f,flat(p),1))
-    emit('cape',parts,lambda:(y>.52)&(y<NK-.02)&(tq<AL*.6))
+    emit('cape',parts,lambda:((y>.52)&(y<NK-.02)&(tq<AL*.6))|(arm>.3))
 
 tv=np.zeros(NV,bool);tv[np.unique(TQ)]=True
 def upper(sel_hem,ease_t,arm_k,levels=2,stretch=1.):
@@ -469,6 +490,27 @@ if want('hair'):
     BU=(C[:,None]+rr[:,None,None]*(np.cos(a)[None,:,None]*N1[:,None]+np.sin(a)[None,:,None]*N2[:,None])).reshape(-1,3); BFz=grid(12,150); BUu=np.stack([np.tile(a*.02,150),np.repeat(t*.6,12),np.full(1800,9.)],1)
     emit('bun',[(P,F,U,0),(BU,BFz,BUu,0)],lambda:np.zeros(13380,bool))
     emit('crop',[(P,F,U,0)],lambda:np.zeros(13380,bool))
+    # long hair, parted in the middle: a lower hairline than the short styles, and lengths that frame the face
+    P,F,S=patch(np.r_[hs|(SWB[:,3]>.5),np.zeros(NV-13380,bool)],2); zz=P[:,2]-zc; x=abs(P[:,0]); yy=P[:,1]-ear[1]
+    ln=np.interp(zz,[-.10,-.05,-.005,.03,.06,.09,.125],[-.03,-.02,.0,.02,.050,.088,.103])+.010*np.exp(-(x/.012)**2)
+    P,F,S,ed=clip(P,F,yy-ln,S,yy-ln); P=smooth(P,F,4); n=vnorm(P,F); P=P+n*(.0015+.0125*sst(0,.03,ed)-.004*np.exp(-(P[:,0]/.004)**2)*(P[:,2]>zc))[:,None]; hb=P; U=np.stack([P[:,2]*1.,np.abs(P[:,0]),np.full(len(P),9.)],1)
+    nu,nv=176,64; a0=np.radians(40); T=np.linspace(a0,2*np.pi-a0,nu); cx=np.array([0,0,zc+.004]); fr=np.abs(T-np.pi)/(np.pi-a0)
+    y0=ear[1]+lerp(.055,.100,sst(.45,1,fr)); d_=hb-cx; an=np.arctan2(d_[:,0],d_[:,2])%(2*np.pi); R0=np.array([(lambda m:np.hypot(d_[m,0],d_[m,2]).max() if m.any() else np.nan)((np.abs(an-t)<.12)&(np.abs(hb[:,1]-yy)<.012)) for t,yy in zip(T,y0)]); ok_=~np.isnan(R0); R0=gaussian_filter1d(np.interp(np.arange(nu),np.nonzero(ok_)[0],R0[ok_]),3)
+    yb=lerp(BY+.0,BY+.045,fr**2); k=np.linspace(0,1,nv)[:,None]; R=R0-.002+.012*sst(0,.10,k)+.018*sst(.1,.5,k); T2=T+np.sign(np.pi-T)*np.radians(20)*sst(.75,1,fr)*sst(.03,.22,k); Y=lerp(y0,yb,k); X0=np.stack([np.sin(T2)*R,Y,cx[2]+np.cos(T2)*R],-1).reshape(-1,3); FL=grid(nu,nv,False)
+    HX=drape(X0,FL,None,np.arange(nu*3),steps=150,bend=.5,thick=.017+.017*sst(NK+.05,NK-.05,X0[:,1]),noise=0,fric=.5); HX=smooth(iron(HX,nu,10),FL,3); nn_=vnorm(HX,FL); kk=np.repeat(k[:,0],nu); tt=np.tile(T,nv)
+    HX=HX+nn_*((.0045*np.sin(tt*15+5*np.sin(kk*9))+.0025*np.sin(tt*37+kk*11))*sst(.04,.4,kk))[:,None]; HX[:,1]+=.012*np.sin(tt*13)*sst(.7,1,kk)
+    emit('long',[(P,F,U,0),(HX,FL,np.stack([tt*.12,kk*.4,np.full(len(HX),9.)],1),0)],lambda:np.zeros(13380,bool))
+    # face: eyes, lashes, brows. third number says what to paint: under 2 is the eye itself, 5 is hair
+    from scipy.interpolate import LinearNDInterpolator
+    parts=[]; fr_=BP[hs&(BP[:,2]>ear[2]+.02)]; zf=LinearNDInterpolator(fr_[:,:2],fr_[:,2])
+    for s_n,sg in(('l',1),('r',-1)):
+        q=np.array(G[f'helper-{s_n}-eye']); u=np.unique(q); mp=np.full(NV,-1); mp[u]=np.arange(len(u)); E_=P0[u]; q=mp[q]; E_,q,_=subdiv(E_,q,np.zeros((len(u),1))); E_,q,_=subdiv(E_,q,np.zeros((len(E_),1))); c=(E_.min(0)+E_.max(0))/2; r_=np.ptp(E_,axis=0)[1]/2; v=(E_-c); v/=np.linalg.norm(v,axis=1,keepdims=True); gz=np.array([-sg*.03,-.02,1.]); gz/=np.linalg.norm(gz)
+        print('eye',c.round(4),round(r_,4)); parts.append((E_,tris(q),np.stack([v[:,0],v[:,1],np.arccos(np.clip(v@gz,-1,1))],1),0))
+        q=np.array(G[f'helper-{s_n}-eyelashes-1']+G[f'helper-{s_n}-eyelashes-2']); u=np.unique(q); mp=np.full(NV,-1); mp[u]=np.arange(len(u)); L_=P0[u]; parts.append((c+(L_-c)*[1,1,1],tris(mp[q]),flat(L_,5.),0))
+        m=26; t=np.linspace(0,1,m); bx=np.abs(c[0])+lerp(-.018,.027,t); by=c[1]+.0195+.0065*np.sin(np.pi*np.clip(t*.86,0,1))-.004*t**3; wd=lerp(.0036,.0010,t**1.3); BR=[]
+        for o_ in(-1,-.4,.4,1): xx=sg*bx; yy_=by+o_*wd; BR.append(np.stack([xx,yy_,zf(xx,yy_)+.0011-.0006*abs(o_)],1))
+        BR=np.vstack(BR); parts.append((BR,grid(m,4,False),flat(BR,6.),0))
+    emit('face',parts,lambda:np.zeros(13380,bool))
 if want('shoes'):  # a pointed velvet slipper, lofted over the foot
     parts=[]; 
     for sgn in(1,-1):
@@ -489,7 +531,7 @@ if want('form'):   # the atelier dress form
     emit('form',parts,lambda:np.zeros(13380,bool))
 
 # ------------------------------------------------------------------ write
-ORDER=['gown','slip','corset','skirt','cape','blouse','coat','trousers','bun','crop','shoes','form']
+ORDER=['gown','slip','corset','skirt','cape','blouse','coat','trousers','bun','crop','long','face','shoes','form']
 if ONLY and ONLY!=['assemble']: sys.exit()   # drape a few pieces only; run with `assemble` to write the files
 garments={n:pickle.load(open(f'{CACHE}/{n}.pkl','rb')) for n in ORDER}
 blob=bytearray(); idx={'bones':SB,'parents':SP,'joints':[j.round(5).tolist() for j in JS],'morphs':MORPHS,'height':float(H),'meshes':{}}
@@ -510,7 +552,8 @@ def mesh(name,P,N,F,si,sw,D,U=None,extra=None):
     idx['meshes'][name]=m
 o=np.argsort(-SWB,1)[:,:4]; sw=np.take_along_axis(SWB,o,1); sw/=sw.sum(1,keepdims=True)
 # modesty layer painted on the body: 1 = suit
-tp=BY+.012+.045*sst(.155,.10,abs(BP[:,0]))*(BP[:,2]>0); suit=np.minimum(sst(HP-.17,HP-.15,y),1-sst(tp-.004,tp+.004,y))*(abs(BP[:,0])<.172)*(arm<.6)*(SWB[:,[6,7,9,10]].sum(1)<.1)
+tp=BY+.012-.085*np.exp(-(BP[:,0]/.034)**2)*(BP[:,2]>0)+.045*sst(.155,.10,abs(BP[:,0]))*(BP[:,2]>0); suit=np.minimum(sst(HP-.17,HP-.15,y),1-sst(tp-.004,tp+.004,y))*(abs(BP[:,0])<.172)*(arm<.6)*(SWB[:,[6,7,9,10]].sum(1)<.1)
+lip=np.linalg.norm(target('mouth-lowerlip-volume-incr'),axis=1)/.05+np.linalg.norm(target('mouth-upperlip-volume-incr'),axis=1)/.05; print('lip',lip.max()); lip=np.clip(lip[:13380]*1.4/lip.max(),0,1); suit=suit-lip
 mesh('body',BP,BN,[BF],o,sw,[PS[m][:13380]-BP for m in range(1,6)],np.stack([BP[:,0],BP[:,1],suit],1))
 for g,d in garments.items():
     mesh(g,d['P'],d['N'],d['F'],d['si'],d['sw'],d['D'],d['U'],{'hide':put(np.packbits(d['hide'],bitorder='little'))})

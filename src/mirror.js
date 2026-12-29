@@ -10,21 +10,20 @@ export class Mirror {
     this.stage = stage; this.rt = new THREE.WebGLRenderTarget(720, Math.round(720 / ASPECT), { type: THREE.HalfFloatType, samples: 4 });
     const M = mats(), s = this.scene = new THREE.Scene(); s.environment = stage.envMap; s.environmentIntensity = .7; s.background = new THREE.Color('#1a0408'); s.fog = new THREE.Fog('#1a0408', 5, 9);
     const c = curtain([[-2.2, -.02, -1.1], [0, -.02, -1.6], [2.2, -.02, -1.1]], 4, { folds: 22, depth: .08 }); s.add(c); mesh(new THREE.CircleGeometry(3, 48), M.lacquer, [0, -.002, 0], s, { r: [-Math.PI / 2, 0, 0] }); mesh(cyl(.62, .64, .03, 64), M.marble, [0, -.017, 0], s); mesh(new THREE.TorusGeometry(.63, .008, 8, 80), M.gold, [0, -.003, 0], s, { r: [Math.PI / 2, 0, 0] });
-    const k = new THREE.SpotLight('#ffe6cc', 24, 9, .5, .8, 1.5); k.position.set(1.4, 3.2, 3.2); k.target.position.set(0, .9, 0); k.castShadow = true; k.shadow.mapSize.set(1024, 1024); k.shadow.bias = -.0005; k.shadow.normalBias = .02; s.add(k, k.target); const p = new THREE.PointLight('#ff5a3a', 9, 6); p.position.set(-1.8, 2, -.4); s.add(p); const q = new THREE.PointLight('#ffcfa8', 4, 6); q.position.set(-1.5, 1.4, 2.4); s.add(q);
+    const k = new THREE.SpotLight('#ffe6cc', 24, 9, .5, .8, 1.5); k.position.set(1.9, 3.0, 2.7); k.target.position.set(0, .9, 0); k.castShadow = true; k.shadow.mapSize.set(1024, 1024); k.shadow.bias = -.0005; k.shadow.normalBias = .02; s.add(k, k.target); const p = new THREE.PointLight('#ff5a3a', 9, 6); p.position.set(-1.8, 2, -.4); s.add(p); const q = new THREE.PointLight('#ffcfa8', 2.6, 6); q.position.set(-1.5, 1.6, 2.4); s.add(q); const e = new THREE.SpotLight('#ffd9b0', 20, 7, .6, .8, 1.5); e.position.set(-2.4, 2.4, .5); e.target.position.set(0, 1.1, 0); s.add(e, e.target);
     this.fig = new Figure(); s.add(this.fig); this.cam = new THREE.PerspectiveCamera(25, ASPECT, .1, 20); this.cam.position.set(0, 1.12, 5.1); this.cam.lookAt(0, .97, 0); this.turn = 0; this.spin = 0; this.pose = 'idle';
     // live view, flat like a photograph
     const l = this.live = new THREE.Scene(); l.environment = stage.envMap; l.environmentIntensity = .8; const d = new THREE.DirectionalLight('#fff0de', 2.2); d.position.set(.6, 1.2, 1.6); l.add(d); this.ocam = new THREE.OrthographicCamera(-ASPECT / 2, ASPECT / 2, .5, -.5, -10, 10); this.vmat = new THREE.MeshBasicMaterial({ depthWrite: false, depthTest: false }); this.vplane = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), this.vmat); this.vplane.renderOrder = -10; this.vplane.position.z = -5; l.add(this.vplane); this.ghost = new Figure({ body: 'occluder', shadow: false }); this.ghost.visible = false; l.add(this.ghost);
-    this.mode = 'double'; this.u = { map: { value: this.rt.texture }, t: { value: 0 }, rip: { value: 0 }, scan: { value: -1 }, dim: { value: .85 } };
-    this.glass = new THREE.Mesh(glassGeo, new THREE.ShaderMaterial({ uniforms: this.u, vertexShader: 'varying vec2 u; void main(){u=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: `varying vec2 u; uniform sampler2D map; uniform float t,rip,scan,dim;
-      void main(){ vec2 q=u-vec2(.5,.55); float r=length(q*vec2(.55,1.)); vec2 w=u+normalize(q+1e-4)*sin(r*46.-t*7.)*rip*.02*exp(-r*2.5); vec3 c=texture2D(map,w).rgb*dim; float e=smoothstep(.5,.40,abs(u.x-.5)); c*=mix(.55,1.,e); c+=vec3(.05,.035,.03)*smoothstep(.12,0.,abs(u.x*.8+u.y*.35-.62))*.5;
+    this.mode = 'double'; this.u = { map: { value: this.rt.texture }, scan: { value: -1 }, dim: { value: .85 } };
+    this.glass = new THREE.Mesh(glassGeo, new THREE.ShaderMaterial({ uniforms: this.u, vertexShader: 'varying vec2 u; void main(){u=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: `varying vec2 u; uniform sampler2D map; uniform float scan,dim;
+      void main(){ vec3 c=texture2D(map,u).rgb*dim; float e=smoothstep(.5,.40,abs(u.x-.5)); c*=mix(.55,1.,e); c+=vec3(.05,.035,.03)*smoothstep(.12,0.,abs(u.x*.8+u.y*.35-.62))*.5;
       if(scan>=0.){ float d=u.y-scan; c+=vec3(3.2,1.7,.55)*exp(-abs(d)*260.); float g=smoothstep(.94,1.,max(fract(u.x*22.),fract(u.y*40.))); c+=vec3(.9,.5,.2)*g*smoothstep(.16,0.,d)*step(0.,d); }
       gl_FragColor=vec4(c,1.);}` }));
     this.smooth = {}; this.seen = 0;
   }
   dress(names) { this.fig.wear(names); this.ghost.wear(names); this.dirty = true; }
-  ripple(k = 1) { this.u.rip.value = k; }
-  render(t, dt, near) {
-    this.u.t.value = t; this.u.rip.value *= Math.exp(-dt * 1.9); this.u.dim.value += ((near ? 1 : .7) - this.u.dim.value) * Math.min(1, dt * 3); this.n = (this.n || 0) + 1; if (!near && this.n % 3) return;
+   render(t, dt, near) {
+    this.u.dim.value += ((near ? 1 : .7) - this.u.dim.value) * Math.min(1, dt * 3); this.n = (this.n || 0) + 1; if (!near && this.n % 3) return;
     const r = this.stage.r, au = r.shadowMap.needsUpdate;
     if (this.mode === 'live') this.track(dt); else { this.spin *= .93; this.turn += this.spin; this.fig.rotation.y = this.turn + Math.sin(t * .35) * .12; this.fig.animate(t, { pose: this.pose }); this.cam.position.y = this.fig.height * .6; this.cam.position.z = 5.1 * this.fig.height / 1.76; this.cam.lookAt(0, this.fig.height * .53, 0); r.shadowMap.needsUpdate = true; }
     const tm = r.toneMapping; r.toneMapping = THREE.NoToneMapping; r.setRenderTarget(this.rt); r.render(this.mode === 'live' ? this.live : this.scene, this.mode === 'live' ? this.ocam : this.cam); r.setRenderTarget(null); r.toneMapping = tm; r.shadowMap.needsUpdate = au;
